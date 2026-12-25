@@ -1,1 +1,97 @@
 <!doctype html><html lang="ar" dir="rtl"><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Welcome</title><style>body{background:#101522;color:white;font-family:Arial;text-align:center;padding:70px 15px}.box{max-width:400px;margin:auto;background:#1d293b;padding:30px;border-radius:15px}button{background:#1687ff;color:white;border:0;padding:14px 40px;border-radius:8px;font-size:18px;cursor:pointer}</style><body><div class="box"><h1>Welcome</h1><p>بالضغط على ENTER، توافق على مشاركة عنوان IP العمومي ووقت الزيارة مع صاحب الموقع.</p><p>لن نطلب كلمة المرور أو معلومات حسابك.</p><button onclick="document.getElementById('r').textContent='تمت الموافقة على المتابعة.'">ENTER</button><p id="r"></p></div></body></html>
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IP Tracker</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;min-height:100vh;
+ background:radial-gradient(circle at top,#142b49,#070d18 65%);
+ color:white;font-family:Arial,sans-serif;
+ display:flex;justify-content:center;align-items:center;
+ padding:20px
+}
+.container{
+ width:100%;max-width:750px;
+ background:#101d30;border:1px solid #244b70;
+ border-radius:22px;padding:30px;
+ box-shadow:0 0 40px #0879c533
+}
+header{
+ color:#60b8ff;font-size:22px;
+ font-weight:bold;letter-spacing:3px;
+ border-bottom:1px solid #29445f;padding-bottom:20px
+}
+.content{
+ display:flex;align-items:center;
+ justify-content:space-between;gap:20px;
+ padding:35px 0
+}
+h1{font-size:85px;margin:0;color:#60b8ff}
+h2{font-size:25px;letter-spacing:4px}
+p{color:#a8bdd2;line-height:1.7}
+.globe{font-size:130px;filter:drop-shadow(0 0 20px #168cff)}
+.panel{
+ background:#0a1525;border:1px solid #29445f;
+ padding:20px;border-radius:14px;text-align:center
+}
+button{
+ background:#1687ff;color:white;border:0;
+ padding:14px 30px;border-radius:9px;
+ font-size:16px;font-weight:bold;cursor:pointer
+}
+button:hover{background:#0069d9}
+#result{color:#60b8ff;font-size:19px;overflow-wrap:anywhere}
+footer{text-align:center;color:#66819c;font-size:11px;margin-top:25px}
+@media(max-width:500px){
+ .content{flex-direction:column-reverse;text-align:center}
+ h1{font-size:65px}
+ .globe{font-size:100px}
+}
+</style>
+</head>
+<body>
+<main class="container">
+<header>IP TRACKER</header>
+
+<section class="content">
+<div>
+<h1>IP</h1>
+<h2>ADDRESS</h2>
+<p>Discover your public IP address.</p>
+</div>
+<div class="globe">🌐</div>
+</section>
+
+<div class="panel">
+<p>
+By pressing ENTER, you agree that your public IP
+address will be displayed and shared with the
+website owner.
+</p>
+<button onclick="showIP()">ENTER</button>
+<p id="result">Waiting for approval...</p>
+</div>
+
+<footer>SECURE CONNECTION • IP INFORMATION</footer>
+</main>
+
+<script>
+async function showIP(){
+ const result=document.getElementById("result");
+ result.textContent="Loading...";
+ try{
+  const response=await fetch("https://api.ipify.org?format=json");
+  const data=await response.json();
+  result.textContent="Your IP: "+data.ip;
+ }catch(e){
+  result.textContent="Unable to retrieve IP.";
+ }
+}
+</script>
+</body>
+</html>
