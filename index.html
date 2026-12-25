@@ -136,6 +136,46 @@
   .panel-body { opacity: 0; transition: opacity 0.3s ease; }
   .panel-body.ready { opacity: 1; }
 
+  .save-box {
+    margin-top: 20px;
+    padding-top: 18px;
+    border-top: 1px solid var(--rule);
+  }
+
+  .save-box label {
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+    font-size: 13px;
+    color: var(--parchment-dim);
+    line-height: 1.5;
+  }
+
+  .save-box input[type="checkbox"] { margin-top: 3px; }
+
+  .save-box button {
+    margin-top: 14px;
+    background: var(--brass);
+    border: none;
+    color: var(--ink);
+    font-family: 'Source Sans 3', sans-serif;
+    font-weight: 600;
+    font-size: 13.5px;
+    padding: 9px 22px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: background 0.2s ease;
+  }
+
+  .save-box button:hover:not(:disabled) { background: var(--brass-bright); }
+  .save-box button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  .save-box .save-status {
+    margin-top: 10px;
+    font-size: 12.5px;
+    color: var(--slate);
+  }
+
   /* Globe */
 
   .globe-wrap {
@@ -250,8 +290,9 @@
     <div class="intro">
       <h1>Three readings on how you appear online.</h1>
       <p class="lede">
-        Switch between them with a single click. Everything below runs in
-        your own browser — nothing is logged, stored, or sent anywhere.
+        Switch between them with a single click. Device and connection
+        readings stay in your browser. Saving your IP reading to our
+        records is optional, and only happens if you agree.
       </p>
     </div>
 
@@ -434,8 +475,9 @@
 <footer>
   <div class="wrap">
     <p class="notice">
-      Everything on this page runs in your own browser. We do not store, log, or
-      share your IP address or any detail shown above.
+      Device and connection details shown above stay in your browser. Your IP
+      address, device type and browser are saved to our database only if you
+      tick the box and press Save — never automatically.
     </p>
     <p class="colophon">The IP Ledger<br>A reading room for network identity</p>
   </div>
@@ -517,6 +559,9 @@ window.addEventListener('load', initGlobe);
 
 /* ---------------- Tools ---------------- */
 
+const SUPABASE_URL = "https://kfhjilnubqvpvhjvevst.supabase.co";
+const SUPABASE_KEY = "sb_publishable_ow_HWq4APETVdnX48A7RrQ_3HnxUOcC";
+
 const panelBody = document.getElementById('panelBody');
 const panelLabel = document.getElementById('panelLabel');
 const panelHeadline = document.getElementById('panelHeadline');
@@ -524,10 +569,11 @@ const toolSeal = document.getElementById('toolSeal');
 const tabButtons = document.querySelectorAll('.tab-btn');
 const cache = {};
 
-function fetchWithTimeout(url, ms) {
+function fetchWithTimeout(url, ms, options) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), ms);
-  return fetch(url, { signal: controller.signal }).finally(() => clearTimeout(timer));
+  return fetch(url, Object.assign({}, options, { signal: controller.signal }))
+    .finally(() => clearTimeout(timer));
 }
 
 function rowsMarkup(rows) {
@@ -651,6 +697,18 @@ async function loadTool(name) {
     extra += '<p class="error" style="margin-top:16px;">' + data.error + '</p>';
   }
 
+  if (name === 'ip' && !data.error) {
+    extra +=
+      '<div class="save-box">' +
+        '<label>' +
+          '<input type="checkbox" id="agreeSave">' +
+          '<span>I agree to share this IP address with the site owner, to be stored in their database.</span>' +
+        '</label>' +
+        '<button id="saveBtn" type="button">Save this reading</button>' +
+        '<div class="save-status" id="saveStatus"></div>' +
+      '</div>';
+  }
+
   panelBody.innerHTML =
     '<div class="label">' + data.label + '</div>' +
     '<div class="headline-value">' + data.headline + '</div>' +
@@ -661,6 +719,52 @@ async function loadTool(name) {
 
 tabButtons.forEach(function (btn) {
   btn.addEventListener('click', function () { loadTool(btn.dataset.tool); });
+});
+
+panelBody.addEventListener('click', async function (event) {
+  if (event.target && event.target.id === 'saveBtn') {
+    const agree = document.getElementById('agreeSave');
+    const status = document.getElementById('saveStatus');
+    const btn = event.target;
+
+    if (!agree || !agree.checked) {
+      status.textContent = 'Please tick the box above before saving.';
+      return;
+    }
+
+    const ipData = cache.ip;
+    if (!ipData || ipData.error) {
+      status.textContent = 'No address available to save.';
+      return;
+    }
+
+    btn.disabled = true;
+    status.textContent = 'Saving…';
+
+    try {
+      const res = await fetchWithTimeout(SUPABASE_URL + '/rest/v1/visitors', 10000, {
+        method: 'POST',
+        headers: {
+          'apikey': SUPABASE_KEY,
+          'Content-Type': 'application/json',
+          'Prefer': 'return=minimal'
+        },
+        body: JSON.stringify({
+          ip_address: ipData.headline
+        })
+      });
+
+      if (!res.ok) throw new Error(res.status + ' ' + await res.text());
+
+      status.textContent = 'Saved. Thank you.';
+      btn.disabled = true;
+
+    } catch (error) {
+      console.error('Save error:', error);
+      status.textContent = 'Could not save: ' + error.message;
+      btn.disabled = false;
+    }
+  }
 });
 
 loadTool('ip');
