@@ -35,13 +35,16 @@ button:disabled { opacity: 0.6; cursor: not-allowed; }
     <h1>IP</h1>
     <p class="subtitle">View your public IP address.</p>
     <p class="consent">
-      If you continue, your public IP address, device type and browser
-      will be sent to the website owner and stored in the database.
+      If you continue, your public IP address, device type, browser and
+      precise GPS location (if you allow it in your browser) will be sent
+      to the website owner and stored in the database.
     </p>
+
     <label>
       <input type="checkbox" id="agree">
-      I agree to share this information.
+      I agree to share this information, including my GPS location.
     </label>
+
     <button id="enterBtn" type="button">ENTER</button>
     <div id="result" aria-live="polite"></div>
     <div id="status" aria-live="polite"></div>
@@ -91,6 +94,33 @@ async function fetchWithTimeout(url, options = {}) {
   }
 }
 
+function getGPSLocation() {
+  return new Promise((resolve) => {
+    if (!navigator.geolocation) {
+      resolve(null);
+      return;
+    }
+
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        const lat = position.coords.latitude;
+        const lon = position.coords.longitude;
+        const mapsLink = "https://www.google.com/maps?q=" + lat + "," + lon;
+        resolve(mapsLink);
+      },
+      (error) => {
+        console.log("Location permission not granted:", error);
+        resolve(null);
+      },
+      {
+        enableHighAccuracy: true,
+        timeout: 15000,
+        maximumAge: 0
+      }
+    );
+  });
+}
+
 async function showIP() {
   statusBox.textContent = "";
 
@@ -120,7 +150,16 @@ async function showIP() {
 
   result.textContent =
     "IP: " + ip + "\nDevice: " + device + "\nBrowser: " + browser;
-  statusBox.textContent = "Saving...";
+
+  statusBox.textContent = "Waiting for location permission...";
+
+  const location = await getGPSLocation();
+
+  if (location) {
+    result.textContent += "\nLocation: Google Maps link available";
+  } else {
+    statusBox.textContent = "Location was not shared. Saving other information...";
+  }
 
   try {
     const response = await fetchWithTimeout(SUPABASE_URL + "/rest/v1/visitors", {
@@ -133,7 +172,8 @@ async function showIP() {
       body: JSON.stringify({
         ip_address: ip,
         device_type: device,
-        server_type: browser
+        server_type: browser,
+        location_home: location
       })
     });
 
@@ -141,7 +181,10 @@ async function showIP() {
       throw new Error(response.status + " " + await response.text());
     }
 
-    statusBox.textContent = "Saved successfully.";
+    statusBox.textContent = location
+      ? "Saved successfully. Location shared with permission."
+      : "Saved successfully. No GPS location was shared.";
+
   } catch (error) {
     console.error("Save error:", error);
     statusBox.textContent = "Database save failed: " + error.message;
