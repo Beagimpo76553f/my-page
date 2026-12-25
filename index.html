@@ -1,4 +1,4 @@
-
+```html
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -7,15 +7,13 @@
 <title>IP TRACKER</title>
 
 <style>
-* {
-  box-sizing: border-box;
-}
+* { box-sizing: border-box; }
 
 body {
   margin: 0;
   min-height: 100vh;
   background: #050b16;
-  color: #ffffff;
+  color: white;
   font-family: Arial, sans-serif;
   overflow-x: hidden;
 }
@@ -38,7 +36,6 @@ header {
   padding: 25px;
 }
 
-/* Rotating Globe */
 .globe {
   font-size: 130px;
   display: inline-block;
@@ -47,12 +44,8 @@ header {
 }
 
 @keyframes spin {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(360deg);
-  }
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
 }
 
 .panel {
@@ -85,6 +78,14 @@ h1 {
   margin: 18px 0;
 }
 
+label {
+  display: block;
+  font-size: 13px;
+  line-height: 1.6;
+  color: #c5d5e5;
+  margin-bottom: 20px;
+}
+
 button {
   background: #00aaff;
   border: none;
@@ -94,7 +95,6 @@ button {
   font-weight: bold;
   border-radius: 7px;
   cursor: pointer;
-  transition: 0.3s;
 }
 
 button:hover {
@@ -116,19 +116,12 @@ button:disabled {
 }
 
 @media(max-width: 600px) {
-  .container {
-    flex-direction: column;
-  }
-
-  .globe {
-    font-size: 90px;
-  }
+  .container { flex-direction: column; }
+  .globe { font-size: 90px; }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .globe {
-    animation: none;
-  }
+@media(prefers-reduced-motion: reduce) {
+  .globe { animation: none; }
 }
 </style>
 </head>
@@ -150,9 +143,15 @@ button:disabled {
     </p>
 
     <p class="consent">
-      By pressing ENTER, you agree to retrieve and display
-      your public IP address on this page.
+      By continuing, you agree that your public IP address,
+      device type and browser will be sent to the website
+      owner and stored in its database.
     </p>
+
+    <label>
+      <input type="checkbox" id="agree">
+      I agree to share this information.
+    </label>
 
     <button id="enterBtn" onclick="showIP()">
       ENTER
@@ -165,13 +164,26 @@ button:disabled {
 </main>
 
 <script>
+const SUPABASE_URL =
+  "https://kfhjilnubqvpvhjvevst.supabase.co";
+
+const SUPABASE_KEY =
+  "sb_publishable_ow_HWq4APETVdnX48A7RrQ_3HnxUOcC";
+
 async function showIP() {
 
   const result = document.getElementById("result");
   const button = document.getElementById("enterBtn");
+  const agree = document.getElementById("agree");
 
-  result.textContent = "Loading...";
+  if (!agree.checked) {
+    result.textContent =
+      "Please agree before continuing.";
+    return;
+  }
+
   button.disabled = true;
+  result.textContent = "Loading...";
 
   try {
 
@@ -200,24 +212,40 @@ async function showIP() {
       /Safari/i.test(ua) ? "Safari" :
       "Unknown";
 
-    result.replaceChildren();
+    result.textContent =
+      "IP: " + data.ip +
+      " | Device: " + device +
+      " | Browser: " + browser;
 
-    const lines = [
-      "IP: " + data.ip,
-      "Device: " + device,
-      "Browser: " + browser
-    ];
+    const saveResponse = await fetch(
+      SUPABASE_URL + "/rest/v1/visitors",
+      {
+        method: "POST",
+        headers: {
+          "apikey": SUPABASE_KEY,
+          "Authorization": "Bearer " + SUPABASE_KEY,
+          "Content-Type": "application/json",
+          "Prefer": "return=minimal"
+        },
+        body: JSON.stringify({
+          ip_address: data.ip,
+          device_type: device,
+          server_type: browser
+        })
+      }
+    );
 
-    lines.forEach(line => {
-      const p = document.createElement("p");
-      p.textContent = line;
-      result.appendChild(p);
-    });
+    if (!saveResponse.ok) {
+      throw new Error("Database save failed");
+    }
+
+    result.textContent +=
+      " | Information saved successfully.";
 
   } catch (error) {
 
     result.textContent =
-      "Unable to get IP. Please try again.";
+      "Unable to complete the request. Please try again.";
 
   } finally {
     button.disabled = false;
@@ -227,3 +255,4 @@ async function showIP() {
 
 </body>
 </html>
+```
