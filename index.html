@@ -3,194 +3,668 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>IP TRACKER</title>
+<title>The IP Ledger — A quiet record of how the internet sees you</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,500&family=Source+Sans+3:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
-* { box-sizing: border-box; }
-body { margin: 0; min-height: 100vh; background: #050b16; color: white; font-family: Arial, sans-serif; }
-header { text-align: center; padding: 28px 10px; font-size: 25px; font-weight: bold; letter-spacing: 5px; color: #00c8ff; }
-.container { min-height: 75vh; display: flex; align-items: center; justify-content: center; gap: 35px; padding: 25px; }
-.globe { font-size: 130px; display: inline-block; filter: drop-shadow(0 0 25px #008cff); animation: spin 12s linear infinite; }
-@keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
-.panel { width: 100%; max-width: 420px; padding: 30px; text-align: center; border: 1px solid #087ba8; border-radius: 16px; background: #0b1728; box-shadow: 0 0 30px #003b65; }
-h1 { font-size: 42px; letter-spacing: 8px; color: #00c8ff; margin: 5px; }
-.subtitle { color: #a8bdd1; margin: 20px 0; }
-.consent, label { display: block; color: #c5d5e5; font-size: 13px; line-height: 1.6; margin: 18px 0; }
-button { background: #00aaff; border: none; padding: 14px 55px; color: white; font-size: 18px; font-weight: bold; border-radius: 7px; cursor: pointer; }
-button:hover:not(:disabled) { background: #0077cc; box-shadow: 0 0 15px #00aaff; }
-button:disabled { opacity: 0.6; cursor: not-allowed; }
-#result { margin-top: 25px; color: #00e5ff; overflow-wrap: anywhere; line-height: 1.7; white-space: pre-line; }
-#status { margin-top: 10px; font-size: 13px; color: #a8bdd1; overflow-wrap: anywhere; }
-@media (max-width: 600px) {
-  .container { flex-direction: column; }
-  .globe { font-size: 90px; }
-}
-@media (prefers-reduced-motion: reduce) { .globe { animation: none; } }
+  :root {
+    --ink: #0a0d12;
+    --ink-2: #11151c;
+    --ink-3: #1b212a;
+    --rule: #272f3a;
+    --parchment: #ece6d8;
+    --parchment-dim: #c9c2b2;
+    --slate: #8b94a3;
+    --brass: #c6a461;
+    --brass-bright: #e8c983;
+    --brass-dim: #8f7540;
+    --teal: #2c6e68;
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+
+  body {
+    margin: 0;
+    background: var(--ink);
+    color: var(--parchment);
+    font-family: 'Source Sans 3', sans-serif;
+    font-size: 16px;
+    line-height: 1.6;
+  }
+
+  h1, h2, h3 { font-family: 'Fraunces', serif; font-weight: 500; margin: 0; color: var(--parchment); }
+  a { color: inherit; }
+
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 28px; }
+
+  /* ---------- Header ---------- */
+
+  .site-header { border-bottom: 1px solid var(--rule); }
+
+  .site-header .wrap {
+    display: flex; align-items: center; justify-content: space-between;
+    padding-top: 22px; padding-bottom: 22px; flex-wrap: wrap; gap: 14px;
+  }
+
+  .mark { font-family: 'Fraunces', serif; font-size: 20px; letter-spacing: 0.04em; }
+  .mark em { font-style: italic; color: var(--brass); }
+
+  nav { display: flex; gap: 28px; font-size: 14px; color: var(--parchment-dim); }
+  nav a { text-decoration: none; border-bottom: 1px solid transparent; padding-bottom: 2px; transition: border-color 0.2s ease, color 0.2s ease; }
+  nav a:hover { color: var(--brass); border-color: var(--brass-dim); }
+
+  /* ---------- Console (tool switcher + globe) ---------- */
+
+  .console { padding: 64px 0 56px; }
+
+  .console .intro { max-width: 58ch; }
+  .console h1 { font-size: 40px; line-height: 1.16; max-width: 14ch; }
+  .console .lede { margin-top: 18px; color: var(--parchment-dim); font-size: 16.5px; max-width: 50ch; }
+
+  .console .board {
+    margin-top: 40px;
+    display: grid;
+    grid-template-columns: 1.05fr 0.95fr;
+    gap: 48px;
+    align-items: center;
+  }
+
+  /* Tabs */
+
+  .tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+
+  .tab-btn {
+    font-family: 'Source Sans 3', sans-serif;
+    font-size: 14px;
+    color: var(--parchment-dim);
+    background: transparent;
+    border: 1px solid var(--rule);
+    padding: 10px 18px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: background 0.25s ease, color 0.25s ease, border-color 0.25s ease;
+  }
+
+  .tab-btn:hover { border-color: var(--brass-dim); color: var(--parchment); }
+
+  .tab-btn[aria-selected="true"] {
+    background: var(--brass);
+    border-color: var(--brass);
+    color: var(--ink);
+    font-weight: 600;
+  }
+
+  /* Panel card (reused for each tool) */
+
+  .card {
+    position: relative;
+    background: var(--ink-2);
+    border: 1px solid var(--rule);
+    border-radius: 2px;
+    padding: 30px 30px 26px;
+    margin-top: 22px;
+  }
+
+  .seal {
+    position: absolute; top: -14px; right: 26px; width: 42px; height: 42px;
+    border-radius: 50%; border: 1px solid var(--brass-dim); background: var(--ink);
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: var(--brass);
+    letter-spacing: 0.02em;
+  }
+
+  .card .label { font-size: 12px; letter-spacing: 0.08em; color: var(--slate); }
+
+  .card .headline-value {
+    font-family: 'IBM Plex Mono', monospace; font-size: 28px; color: var(--parchment);
+    margin-top: 10px; min-height: 36px;
+  }
+
+  .card .details {
+    margin-top: 20px; padding-top: 18px; border-top: 1px solid var(--rule);
+    display: grid; grid-template-columns: 1fr 1fr; gap: 14px 10px;
+  }
+
+  .details .row .k { font-size: 11px; color: var(--slate); letter-spacing: 0.04em; }
+  .details .row .v { font-family: 'IBM Plex Mono', monospace; font-size: 13.5px; color: var(--parchment-dim); margin-top: 3px; word-break: break-word; }
+
+  .card .note { margin-top: 20px; font-size: 12.5px; color: var(--slate); }
+  .card .error { color: var(--slate); font-size: 14px; }
+
+  .panel-body { opacity: 0; transition: opacity 0.3s ease; }
+  .panel-body.ready { opacity: 1; }
+
+  /* Globe */
+
+  .globe-wrap {
+    position: relative;
+    aspect-ratio: 1 / 1;
+    max-width: 420px;
+    margin: 0 auto;
+    display: flex; align-items: center; justify-content: center;
+  }
+
+  .globe-wrap::before {
+    content: "";
+    position: absolute;
+    inset: -18%;
+    border-radius: 50%;
+    background:
+      radial-gradient(circle at 32% 30%, rgba(198,164,97,0.28), transparent 55%),
+      radial-gradient(circle at 68% 72%, rgba(44,110,104,0.3), transparent 55%);
+    filter: blur(42px);
+    animation: aurora 9s ease-in-out infinite alternate;
+  }
+
+  @keyframes aurora {
+    from { transform: scale(0.96); opacity: 0.75; }
+    to   { transform: scale(1.04); opacity: 1; }
+  }
+
+  .globe-stage { position: relative; width: 100%; height: 100%; }
+  #globeCanvas { width: 100%; height: 100%; display: block; }
+
+  .globe-wrap.fallback .globe-stage {
+    border-radius: 50%;
+    background:
+      radial-gradient(circle at 35% 30%, #273445, var(--ink-2) 60%, var(--ink) 100%);
+    box-shadow: inset -18px -18px 50px rgba(0,0,0,0.55), 0 0 60px rgba(198,164,97,0.12);
+  }
+
+  /* ---------- Dispatches (unchanged content, same styling) ---------- */
+
+  section.dispatches { padding: 10px 0 56px; border-top: 1px solid var(--rule); }
+
+  .section-head { display: flex; align-items: baseline; justify-content: space-between; padding: 46px 0 18px; flex-wrap: wrap; gap: 8px; }
+  .section-head h2 { font-size: 26px; }
+  .section-head span { color: var(--slate); font-size: 14px; }
+
+  details.entry { border-top: 1px solid var(--rule); }
+  details.entry:last-of-type { border-bottom: 1px solid var(--rule); }
+
+  details.entry summary { list-style: none; cursor: pointer; display: flex; align-items: baseline; gap: 22px; padding: 22px 0; }
+  details.entry summary::-webkit-details-marker { display: none; }
+
+  .entry .no { font-family: 'IBM Plex Mono', monospace; color: var(--brass); font-size: 13px; flex: none; width: 44px; }
+  .entry .heading { flex: 1; }
+  .entry .heading h3 { font-size: 19px; font-weight: 500; }
+  .entry .heading p { margin: 6px 0 0; color: var(--slate); font-size: 14.5px; }
+
+  .entry .toggle { flex: none; width: 20px; height: 20px; border: 1px solid var(--brass-dim); border-radius: 50%; position: relative; }
+  .entry .toggle::before, .entry .toggle::after { content: ""; position: absolute; background: var(--brass); top: 50%; left: 50%; transform: translate(-50%, -50%); }
+  .entry .toggle::before { width: 9px; height: 1px; }
+  .entry .toggle::after { width: 1px; height: 9px; transition: transform 0.2s ease; }
+  details.entry[open] .toggle::after { transform: translate(-50%, -50%) scaleY(0); }
+
+  .entry .body { max-width: 68ch; padding: 0 0 28px 66px; color: var(--parchment-dim); font-size: 15.5px; }
+  .entry .body p + p { margin-top: 14px; }
+
+  /* ---------- Glossary ---------- */
+
+  section.glossary { padding: 10px 0 60px; border-top: 1px solid var(--rule); }
+  .terms { display: grid; grid-template-columns: 1fr 1fr; gap: 28px 48px; margin-top: 10px; }
+  .term dt { font-family: 'Fraunces', serif; font-style: italic; font-size: 17px; color: var(--parchment); }
+  .term dd { margin: 6px 0 0; color: var(--slate); font-size: 14.5px; }
+
+  /* ---------- Footer ---------- */
+
+  footer { border-top: 1px solid var(--rule); padding: 34px 0 44px; }
+  footer .wrap { display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 16px; }
+  footer .notice { max-width: 48ch; color: var(--slate); font-size: 13.5px; }
+  footer .colophon { color: var(--slate); font-size: 13px; text-align: right; }
+
+  /* ---------- Responsive ---------- */
+
+  @media (max-width: 860px) {
+    .console .board { grid-template-columns: 1fr; }
+    .console h1 { max-width: none; font-size: 32px; }
+    .globe-wrap { max-width: 280px; margin-top: 8px; }
+    .terms { grid-template-columns: 1fr; }
+    .entry .body { padding-left: 0; }
+    .entry .no { width: 30px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; scroll-behavior: auto !important; animation: none !important; }
+  }
+
+  :focus-visible { outline: 1px solid var(--brass); outline-offset: 3px; }
 </style>
 </head>
 <body>
-<header>IP TRACKER</header>
-<main class="container">
-  <div class="globe" aria-hidden="true">🌍</div>
-  <section class="panel">
-    <h1>IP</h1>
-    <p class="subtitle">View your public IP address.</p>
-    <p class="consent">
-      If you continue, your public IP address, device type, browser and
-      precise GPS location (if you allow it in your browser) will be sent
-      to the website owner and stored in the database.
+
+<header class="site-header">
+  <div class="wrap">
+    <div class="mark">The <em>IP</em> Ledger</div>
+    <nav>
+      <a href="#dispatches">Dispatches</a>
+      <a href="#glossary">Glossary</a>
+    </nav>
+  </div>
+</header>
+
+<section class="console">
+  <div class="wrap">
+    <div class="intro">
+      <h1>Three readings on how you appear online.</h1>
+      <p class="lede">
+        Switch between them with a single click. Everything below runs in
+        your own browser — nothing is logged, stored, or sent anywhere.
+      </p>
+    </div>
+
+    <div class="board">
+      <div>
+        <div class="tabs" role="tablist" aria-label="Choose a reading">
+          <button class="tab-btn" data-tool="ip" role="tab" aria-selected="true">Extract IP</button>
+          <button class="tab-btn" data-tool="device" role="tab" aria-selected="false">Device &amp; Browser</button>
+          <button class="tab-btn" data-tool="network" role="tab" aria-selected="false">Connection Status</button>
+        </div>
+
+        <div class="card">
+          <div class="seal" id="toolSeal">IP</div>
+          <div class="panel-body" id="panelBody">
+            <div class="label" id="panelLabel">Your public address</div>
+            <div class="headline-value" id="panelHeadline">Reading…</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="globe-wrap" id="globeWrap">
+        <div class="globe-stage">
+          <canvas id="globeCanvas"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="dispatches" id="dispatches">
+  <div class="wrap">
+    <div class="section-head">
+      <h2>Dispatches</h2>
+      <span>Five short readings on how addresses work</span>
+    </div>
+
+    <details class="entry" open>
+      <summary>
+        <span class="no">01</span>
+        <span class="heading">
+          <h3>What your IP address actually reveals</h3>
+          <p>It's less personal, and less precise, than most people assume.</p>
+        </span>
+        <span class="toggle"></span>
+      </summary>
+      <div class="body">
+        <p>
+          A public IP address tells a website which network you connected through —
+          typically your internet provider — and a rough region, usually a city or
+          metro area at best. It does not carry your name, your exact street address,
+          or your identity on its own.
+        </p>
+        <p>
+          What it can do, especially when combined with other signals like cookies,
+          account logins, or device fingerprints, is help narrow down who a visitor
+          might be. The address itself is a pointer to a connection, not a person —
+          but it's rarely the only thing being collected.
+        </p>
+      </div>
+    </details>
+
+    <details class="entry">
+      <summary>
+        <span class="no">02</span>
+        <span class="heading">
+          <h3>Public versus private: the two addresses your device holds</h3>
+          <p>One identifies your network to the world; the other, your device at home.</p>
+        </span>
+        <span class="toggle"></span>
+      </summary>
+      <div class="body">
+        <p>
+          Most homes and offices sit behind a router that hands out private addresses
+          — numbers like 192.168.1.14 or 10.0.0.8 — to every phone, laptop, and
+          console inside. These addresses only make sense within that local network.
+        </p>
+        <p>
+          When any of those devices reaches out to the internet, the router swaps
+          the private address for its own public one, a process called NAT (Network
+          Address Translation). That public address is what the rest of the internet
+          sees, shared by everyone on the same connection.
+        </p>
+      </div>
+    </details>
+
+    <details class="entry">
+      <summary>
+        <span class="no">03</span>
+        <span class="heading">
+          <h3>IPv4 and IPv6, plainly explained</h3>
+          <p>The internet is slowly moving to a format with room to spare.</p>
+        </span>
+        <span class="toggle"></span>
+      </summary>
+      <div class="body">
+        <p>
+          IPv4 addresses, the familiar four-number format like 93.184.216.34, were
+          designed decades ago with about 4.3 billion possible combinations. That
+          sounded limitless at the time; it isn't anymore.
+        </p>
+        <p>
+          IPv6 replaces that with a much longer format, written in hexadecimal groups
+          like 2001:0db8:85a3::8a2e:0370:7334, with enough combinations that
+          exhaustion stops being a concern. Most networks today run both side by
+          side while the transition continues.
+        </p>
+      </div>
+    </details>
+
+    <details class="entry">
+      <summary>
+        <span class="no">04</span>
+        <span class="heading">
+          <h3>Why your IP changes — and why sometimes it doesn't</h3>
+          <p>Most home connections are leased, not owned, addresses.</p>
+        </span>
+        <span class="toggle"></span>
+      </summary>
+      <div class="body">
+        <p>
+          Internet providers generally assign addresses dynamically, on a lease that
+          renews automatically. Restarting your router, or simply waiting long
+          enough, can result in a new address being handed out.
+        </p>
+        <p>
+          Business connections, servers, and some premium plans instead use a static
+          address that stays fixed indefinitely, which matters for anyone running a
+          service that others need to reliably find.
+        </p>
+      </div>
+    </details>
+
+    <details class="entry">
+      <summary>
+        <span class="no">05</span>
+        <span class="heading">
+          <h3>Four honest ways to keep your address private</h3>
+          <p>No method hides you completely, but each raises the bar.</p>
+        </span>
+        <span class="toggle"></span>
+      </summary>
+      <div class="body">
+        <p>
+          A VPN routes your traffic through a third-party server, so sites you visit
+          see the VPN's address instead of yours — useful, though it shifts your
+          trust to the VPN provider instead of your own ISP.
+        </p>
+        <p>
+          Tor relays traffic through several independent volunteers, making it far
+          harder to trace, at the cost of speed. A proxy server does something
+          similar for specific apps, without encrypting the connection the way a VPN
+          does. And simply being mindful of what you log into on public networks
+          remains one of the plainest safeguards of all.
+        </p>
+      </div>
+    </details>
+  </div>
+</section>
+
+<section class="glossary" id="glossary">
+  <div class="wrap">
+    <div class="section-head">
+      <h2>Glossary</h2>
+      <span>Terms worth knowing</span>
+    </div>
+
+    <dl class="terms">
+      <div class="term"><dt>Public IP</dt><dd>The address your network presents to the wider internet.</dd></div>
+      <div class="term"><dt>Private IP</dt><dd>A local address used only within your home or office network.</dd></div>
+      <div class="term"><dt>NAT</dt><dd>The translation that lets many private addresses share one public one.</dd></div>
+      <div class="term"><dt>DNS</dt><dd>The directory that turns addresses like 8.8.8.8 into names like example.com.</dd></div>
+      <div class="term"><dt>VPN</dt><dd>A service that routes your traffic through its own servers and address.</dd></div>
+      <div class="term"><dt>Proxy</dt><dd>A middle server that forwards requests on your behalf, without encryption.</dd></div>
+      <div class="term"><dt>IPv6</dt><dd>The newer, longer address format built to outlast IPv4's limits.</dd></div>
+      <div class="term"><dt>Geolocation</dt><dd>An estimate of region drawn from address allocation, not satellite data.</dd></div>
+    </dl>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <p class="notice">
+      Everything on this page runs in your own browser. We do not store, log, or
+      share your IP address or any detail shown above.
     </p>
+    <p class="colophon">The IP Ledger<br>A reading room for network identity</p>
+  </div>
+</footer>
 
-    <label>
-      <input type="checkbox" id="agree">
-      I agree to share this information, including my GPS location.
-    </label>
-
-    <button id="enterBtn" type="button">ENTER</button>
-    <div id="result" aria-live="polite"></div>
-    <div id="status" aria-live="polite"></div>
-  </section>
-</main>
-
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" onerror="window.__threeFailed = true"></script>
 <script>
-const SUPABASE_URL = "https://kfhjilnubqvpvhjvevst.supabase.co";
-const SUPABASE_KEY = "sb_publishable_ow_HWq4APETVdnX48A7RrQ_3HnxUOcC";
+/* ---------------- Globe ---------------- */
 
-const button = document.getElementById("enterBtn");
-const result = document.getElementById("result");
-const statusBox = document.getElementById("status");
-const agree = document.getElementById("agree");
+function initGlobe() {
+  const wrap = document.getElementById('globeWrap');
+  const canvas = document.getElementById('globeCanvas');
 
-button.addEventListener("click", showIP);
-
-function getDevice(ua) {
-  if (/Android/i.test(ua)) return "Android";
-  if (/iPhone|iPad|iPod/i.test(ua) ||
-      (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1)) {
-    return "iPhone / iPad";
+  if (window.__threeFailed || typeof THREE === 'undefined') {
+    wrap.classList.add('fallback');
+    return;
   }
-  if (/Windows/i.test(ua)) return "Windows";
-  if (/Mac/i.test(ua)) return "Mac";
-  if (/Linux/i.test(ua)) return "Linux";
-  return "Unknown";
+
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const renderer = new THREE.WebGLRenderer({ canvas: canvas, alpha: true, antialias: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 100);
+  camera.position.z = 4.3;
+
+  const group = new THREE.Group();
+  group.rotation.x = 0.18;
+
+  const core = new THREE.Mesh(
+    new THREE.SphereGeometry(1.45, 48, 32),
+    new THREE.MeshBasicMaterial({ color: 0x11151c, transparent: true, opacity: 0.94 })
+  );
+  group.add(core);
+
+  const grid = new THREE.Mesh(
+    new THREE.SphereGeometry(1.47, 24, 16),
+    new THREE.MeshBasicMaterial({ color: 0xc6a461, wireframe: true, transparent: true, opacity: 0.22 })
+  );
+  group.add(grid);
+
+  const nodeCount = 140;
+  const positions = new Float32Array(nodeCount * 3);
+  for (let i = 0; i < nodeCount; i++) {
+    const r = 1.5;
+    const theta = Math.acos(2 * Math.random() - 1);
+    const phi = Math.random() * Math.PI * 2;
+    positions[i * 3] = r * Math.sin(theta) * Math.cos(phi);
+    positions[i * 3 + 1] = r * Math.sin(theta) * Math.sin(phi);
+    positions[i * 3 + 2] = r * Math.cos(theta);
+  }
+  const nodesGeo = new THREE.BufferGeometry();
+  nodesGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  const nodesMat = new THREE.PointsMaterial({ color: 0xe8c983, size: 0.035, transparent: true, opacity: 0.9 });
+  group.add(new THREE.Points(nodesGeo, nodesMat));
+
+  scene.add(group);
+
+  function resize() {
+    const size = wrap.clientWidth;
+    if (!size) return;
+    renderer.setSize(size, size, false);
+    camera.aspect = 1;
+    camera.updateProjectionMatrix();
+  }
+  resize();
+  window.addEventListener('resize', resize);
+
+  function animate() {
+    if (!reduceMotion) group.rotation.y += 0.0026;
+    renderer.render(scene, camera);
+    requestAnimationFrame(animate);
+  }
+  animate();
 }
 
-function getBrowser(ua) {
-  if (/Edg/i.test(ua)) return "Microsoft Edge";
-  if (/OPR|Opera/i.test(ua)) return "Opera";
-  if (/SamsungBrowser/i.test(ua)) return "Samsung Internet";
-  if (/Firefox|FxiOS/i.test(ua)) return "Firefox";
-  if (/Chrome|CriOS/i.test(ua)) return "Google Chrome";
-  if (/Safari/i.test(ua)) return "Safari";
-  return "Unknown";
-}
+window.addEventListener('load', initGlobe);
 
-async function fetchWithTimeout(url, options = {}) {
+/* ---------------- Tools ---------------- */
+
+const panelBody = document.getElementById('panelBody');
+const panelLabel = document.getElementById('panelLabel');
+const panelHeadline = document.getElementById('panelHeadline');
+const toolSeal = document.getElementById('toolSeal');
+const tabButtons = document.querySelectorAll('.tab-btn');
+const cache = {};
+
+function fetchWithTimeout(url, ms) {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 10000);
+  const timer = setTimeout(() => controller.abort(), ms);
+  return fetch(url, { signal: controller.signal }).finally(() => clearTimeout(timer));
+}
+
+function rowsMarkup(rows) {
+  return rows.map(function (r) {
+    return '<div class="row"><div class="k">' + r.k + '</div><div class="v">' + r.v + '</div></div>';
+  }).join('');
+}
+
+async function readIp() {
   try {
-    return await fetch(url, { ...options, signal: controller.signal });
-  } finally {
-    clearTimeout(timer);
+    const res = await fetchWithTimeout('https://ipwho.is/', 10000);
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const data = await res.json();
+    if (!data || data.success === false || !data.ip) throw new Error('lookup failed');
+
+    const city = [data.city, data.region].filter(Boolean).join(', ') || 'Unavailable';
+    const isp = (data.connection && data.connection.isp) || 'Unavailable';
+    const type = data.type || (data.ip.includes(':') ? 'IPv6' : 'IPv4');
+
+    return {
+      seal: 'IP',
+      label: 'Your public address',
+      headline: data.ip,
+      rows: [
+        { k: 'Location', v: city },
+        { k: 'Provider', v: isp },
+        { k: 'Protocol', v: type },
+        { k: 'Country', v: data.country || 'Unavailable' }
+      ]
+    };
+  } catch (error) {
+    console.error('IP lookup error:', error);
+    return {
+      seal: 'IP',
+      label: 'Your public address',
+      headline: 'Unavailable',
+      rows: [],
+      error: 'Could not read your address. Reload to try again.'
+    };
   }
 }
 
-function getGPSLocation() {
-  return new Promise((resolve) => {
-    if (!navigator.geolocation) {
-      resolve(null);
-      return;
-    }
-
-    navigator.geolocation.getCurrentPosition(
-      (position) => {
-        const lat = position.coords.latitude;
-        const lon = position.coords.longitude;
-        const mapsLink = "https://www.google.com/maps?q=" + lat + "," + lon;
-        resolve(mapsLink);
-      },
-      (error) => {
-        console.log("Location permission not granted:", error);
-        resolve(null);
-      },
-      {
-        enableHighAccuracy: true,
-        timeout: 15000,
-        maximumAge: 0
-      }
-    );
-  });
-}
-
-async function showIP() {
-  statusBox.textContent = "";
-
-  if (!agree.checked) {
-    result.textContent = "Please agree before continuing.";
-    return;
-  }
-
-  button.disabled = true;
-  result.textContent = "Loading...";
-
+function readDevice() {
   const ua = navigator.userAgent;
-  const device = getDevice(ua);
-  const browser = getBrowser(ua);
-  let ip;
+  const device =
+    /Android/i.test(ua) ? 'Android' :
+    (/iPhone|iPad|iPod/i.test(ua) || (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1)) ? 'iPhone / iPad' :
+    /Windows/i.test(ua) ? 'Windows' :
+    /Mac/i.test(ua) ? 'Mac' :
+    /Linux/i.test(ua) ? 'Linux' : 'Unknown';
 
-  try {
-    const response = await fetchWithTimeout("https://api.ipify.org?format=json");
-    if (!response.ok) throw new Error("HTTP " + response.status);
-    ip = (await response.json()).ip;
-  } catch (error) {
-    console.error("IP error:", error);
-    result.textContent = "Could not get your IP. Please try again.";
-    button.disabled = false;
-    return;
-  }
+  const browser =
+    /Edg/i.test(ua) ? 'Microsoft Edge' :
+    /OPR|Opera/i.test(ua) ? 'Opera' :
+    /SamsungBrowser/i.test(ua) ? 'Samsung Internet' :
+    /Firefox|FxiOS/i.test(ua) ? 'Firefox' :
+    /Chrome|CriOS/i.test(ua) ? 'Google Chrome' :
+    /Safari/i.test(ua) ? 'Safari' : 'Unknown';
 
-  result.textContent =
-    "IP: " + ip + "\nDevice: " + device + "\nBrowser: " + browser;
+  const tz = (Intl.DateTimeFormat().resolvedOptions().timeZone) || 'Unknown';
 
-  statusBox.textContent = "Waiting for location permission...";
-
-  const location = await getGPSLocation();
-
-  if (location) {
-    result.textContent += "\nLocation: Google Maps link available";
-  } else {
-    statusBox.textContent = "Location was not shared. Saving other information...";
-  }
-
-  try {
-    const response = await fetchWithTimeout(SUPABASE_URL + "/rest/v1/visitors", {
-      method: "POST",
-      headers: {
-        "apikey": SUPABASE_KEY,
-        "Content-Type": "application/json",
-        "Prefer": "return=minimal"
-      },
-      body: JSON.stringify({
-        ip_address: ip,
-        device_type: device,
-        server_type: browser,
-        location_home: location
-      })
-    });
-
-    if (!response.ok) {
-      throw new Error(response.status + " " + await response.text());
-    }
-
-    statusBox.textContent = location
-      ? "Saved successfully. Location shared with permission."
-      : "Saved successfully. No GPS location was shared.";
-
-  } catch (error) {
-    console.error("Save error:", error);
-    statusBox.textContent = "Database save failed: " + error.message;
-    button.disabled = false;
-  }
+  return {
+    seal: 'DEV',
+    label: 'This device, as seen by its browser',
+    headline: device,
+    rows: [
+      { k: 'Browser', v: browser },
+      { k: 'Language', v: navigator.language || 'Unknown' },
+      { k: 'Time zone', v: tz },
+      { k: 'Screen', v: screen.width + ' × ' + screen.height }
+    ]
+  };
 }
+
+function readNetwork() {
+  const online = navigator.onLine ? 'Online' : 'Offline';
+  const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+
+  const rows = conn ? [
+    { k: 'Connection type', v: conn.effectiveType || 'Unknown' },
+    { k: 'Estimated speed', v: conn.downlink ? conn.downlink + ' Mbps' : 'Unknown' },
+    { k: 'Data saver', v: conn.saveData ? 'On' : 'Off' },
+    { k: 'Checked', v: new Date().toLocaleTimeString() }
+  ] : [
+    { k: 'Connection type', v: 'Not exposed' },
+    { k: 'Estimated speed', v: 'Not exposed' },
+    { k: 'Data saver', v: 'Not exposed' },
+    { k: 'Checked', v: new Date().toLocaleTimeString() }
+  ];
+
+  return {
+    seal: 'NET',
+    label: 'Your connection, right now',
+    headline: online,
+    rows: rows
+  };
+}
+
+const readers = { ip: readIp, device: async () => readDevice(), network: async () => readNetwork() };
+
+async function loadTool(name) {
+  tabButtons.forEach(function (btn) {
+    btn.setAttribute('aria-selected', btn.dataset.tool === name ? 'true' : 'false');
+  });
+
+  panelBody.classList.remove('ready');
+  await new Promise(function (resolve) { setTimeout(resolve, 150); });
+
+  const data = cache[name] || await readers[name]();
+  cache[name] = data;
+
+  toolSeal.textContent = data.seal;
+  panelLabel.textContent = data.label;
+  panelHeadline.textContent = data.headline;
+
+  let extra = '';
+  if (data.rows && data.rows.length) {
+    extra += '<div class="details">' + rowsMarkup(data.rows) + '</div>';
+  }
+  if (data.error) {
+    extra += '<p class="error" style="margin-top:16px;">' + data.error + '</p>';
+  }
+
+  panelBody.innerHTML =
+    '<div class="label">' + data.label + '</div>' +
+    '<div class="headline-value">' + data.headline + '</div>' +
+    extra;
+
+  panelBody.classList.add('ready');
+}
+
+tabButtons.forEach(function (btn) {
+  btn.addEventListener('click', function () { loadTool(btn.dataset.tool); });
+});
+
+loadTool('ip');
 </script>
+
 </body>
 </html>
