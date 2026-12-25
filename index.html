@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -271,9 +272,100 @@
   }
 
   :focus-visible { outline: 1px solid var(--brass); outline-offset: 3px; }
+
+  /* ---------- Entry gate ---------- */
+
+  body.gate-open { overflow: hidden; }
+
+  .gate {
+    position: fixed;
+    inset: 0;
+    z-index: 999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 28px;
+    background: var(--ink);
+    transition: opacity 0.4s ease, visibility 0.4s ease;
+  }
+
+  .gate.hidden {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  .gate-card {
+    max-width: 420px;
+    width: 100%;
+    text-align: center;
+    border: 1px solid var(--rule);
+    background: var(--ink-2);
+    border-radius: 2px;
+    padding: 44px 34px 34px;
+  }
+
+  .gate-mark {
+    font-family: 'Fraunces', serif;
+    font-size: 18px;
+    letter-spacing: 0.04em;
+    color: var(--parchment-dim);
+    margin-bottom: 26px;
+  }
+
+  .gate-mark em { font-style: italic; color: var(--brass); }
+
+  .gate-card h2 {
+    font-size: 34px;
+  }
+
+  .gate-sub {
+    margin-top: 12px;
+    color: var(--parchment-dim);
+    font-size: 17px;
+    line-height: 1.5;
+  }
+
+  .gate-enter {
+    margin-top: 30px;
+    background: var(--brass);
+    border: none;
+    color: var(--ink);
+    font-family: 'Source Sans 3', sans-serif;
+    font-weight: 700;
+    font-size: 15px;
+    letter-spacing: 0.06em;
+    padding: 13px 48px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: background 0.2s ease;
+  }
+
+  .gate-enter:hover { background: var(--brass-bright); }
+
+  .gate-fine {
+    margin-top: 22px;
+    font-size: 13px;
+    line-height: 1.7;
+    color: var(--slate);
+  }
 </style>
 </head>
-<body>
+<body class="gate-open">
+
+<div class="gate" id="gateScreen">
+  <div class="gate-card">
+    <div class="gate-mark">The <em>IP</em> Ledger</div>
+    <h2>Welcome.</h2>
+    <p class="gate-sub">A refined reading of location and personal network identity.</p>
+    <button class="gate-enter" id="gateEnterBtn" type="button">ENTER</button>
+    <p class="gate-fine">
+      By entering, you agree that we will record your IP address, device
+      type, and approximate location. This information is held in strict
+      confidence.
+    </p>
+  </div>
+</div>
 
 <header class="site-header">
   <div class="wrap">
@@ -291,8 +383,7 @@
       <h1>Three readings on how you appear online.</h1>
       <p class="lede">
         Switch between them with a single click. Device and connection
-        readings stay in your browser. Saving your IP reading to our
-        records is optional, and only happens if you agree.
+        readings stay in your browser.
       </p>
     </div>
 
@@ -476,8 +567,8 @@
   <div class="wrap">
     <p class="notice">
       Device and connection details shown above stay in your browser. Your IP
-      address, device type and browser are saved to our database only if you
-      tick the box and press Save — never automatically.
+      address, device type and approximate location were saved to our
+      database when you entered the site, as disclosed on the entry screen.
     </p>
     <p class="colophon">The IP Ledger<br>A reading room for network identity</p>
   </div>
@@ -597,6 +688,7 @@ async function readIp() {
       seal: 'IP',
       label: 'Your public address',
       headline: data.ip,
+      location: [city, data.country].filter(function (v) { return v && v !== 'Unavailable'; }).join(', ') || 'Unavailable',
       rows: [
         { k: 'Location', v: city },
         { k: 'Provider', v: isp },
@@ -697,78 +789,53 @@ async function loadTool(name) {
     extra += '<p class="error" style="margin-top:16px;">' + data.error + '</p>';
   }
 
-  if (name === 'ip' && !data.error) {
-    extra +=
-      '<div class="save-box">' +
-        '<label>' +
-          '<input type="checkbox" id="agreeSave">' +
-          '<span>I agree to share this IP address with the site owner, to be stored in their database.</span>' +
-        '</label>' +
-        '<button id="saveBtn" type="button">Save this reading</button>' +
-        '<div class="save-status" id="saveStatus"></div>' +
-      '</div>';
-  }
-
   panelBody.innerHTML =
     '<div class="label">' + data.label + '</div>' +
     '<div class="headline-value">' + data.headline + '</div>' +
     extra;
 
   panelBody.classList.add('ready');
+  return data;
 }
 
 tabButtons.forEach(function (btn) {
   btn.addEventListener('click', function () { loadTool(btn.dataset.tool); });
 });
 
-panelBody.addEventListener('click', async function (event) {
-  if (event.target && event.target.id === 'saveBtn') {
-    const agree = document.getElementById('agreeSave');
-    const status = document.getElementById('saveStatus');
-    const btn = event.target;
-
-    if (!agree || !agree.checked) {
-      status.textContent = 'Please tick the box above before saving.';
-      return;
-    }
-
-    const ipData = cache.ip;
-    if (!ipData || ipData.error) {
-      status.textContent = 'No address available to save.';
-      return;
-    }
-
-    btn.disabled = true;
-    status.textContent = 'Saving…';
-
-    try {
-      const res = await fetchWithTimeout(SUPABASE_URL + '/rest/v1/visitors', 10000, {
-        method: 'POST',
-        headers: {
-          'apikey': SUPABASE_KEY,
-          'Content-Type': 'application/json',
-          'Prefer': 'return=minimal'
-        },
-        body: JSON.stringify({
-          ip_address: ipData.headline
-        })
-      });
-
-      if (!res.ok) throw new Error(res.status + ' ' + await res.text());
-
-      status.textContent = 'Saved. Thank you.';
-      btn.disabled = true;
-
-    } catch (error) {
-      console.error('Save error:', error);
-      status.textContent = 'Could not save: ' + error.message;
-      btn.disabled = false;
-    }
+async function autoSaveIp(ipData) {
+  if (!ipData || ipData.error) return;
+  try {
+    const res = await fetchWithTimeout(SUPABASE_URL + '/rest/v1/visitors', 10000, {
+      method: 'POST',
+      headers: {
+        'apikey': SUPABASE_KEY,
+        'Content-Type': 'application/json',
+        'Prefer': 'return=minimal'
+      },
+      body: JSON.stringify({
+        ip_address: ipData.headline,
+        device_type: readDevice().headline,
+        location_approx: ipData.location
+      })
+    });
+    if (!res.ok) throw new Error(res.status + ' ' + await res.text());
+  } catch (error) {
+    console.error('Auto-save error:', error);
   }
-});
+}
 
-loadTool('ip');
+const gateScreen = document.getElementById('gateScreen');
+const gateEnterBtn = document.getElementById('gateEnterBtn');
+
+gateEnterBtn.addEventListener('click', async function () {
+  gateScreen.classList.add('hidden');
+  document.body.classList.remove('gate-open');
+
+  const ipData = await loadTool('ip');
+  await autoSaveIp(ipData);
+});
 </script>
 
 </body>
 </html>
+```
