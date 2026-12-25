@@ -1,33 +1,67 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>My Website</title>
+<title>Welcome</title>
 <style>
+* { box-sizing: border-box; }
 body {
   margin: 0;
-  font-family: Arial, sans-serif;
-  background: #101827;
+  min-height: 100vh;
+  background: #080d18;
   color: white;
+  font-family: Arial, sans-serif;
   display: grid;
   place-items: center;
-  min-height: 100vh;
+}
+.card {
+  width: min(90%, 420px);
+  padding: 45px 25px;
   text-align: center;
+  background: #111c30;
+  border: 1px solid #263a58;
+  border-radius: 22px;
+  box-shadow: 0 15px 50px #0008;
 }
-main {
-  padding: 35px;
-  border: 1px solid #334155;
-  border-radius: 18px;
-  background: #1e293b;
+h1 { color: #55baff; }
+p { color: #b8c7da; line-height: 1.6; }
+button {
+  margin-top: 20px;
+  padding: 15px 45px;
+  border: 0;
+  border-radius: 10px;
+  background: #1689e8;
+  color: white;
+  font-size: 16px;
+  font-weight: bold;
+  cursor: pointer;
 }
-h1 { color: #38bdf8; }
+button:hover { background: #0870c5; }
+#second { display: none; }
 </style>
 </head>
 <body>
-<main>
-<h1>Welcome!</h1>
-<p>My website is working successfully.</p>
-</main>
+
+<div class="card" id="first">
+  <h1>WELCOME</h1>
+  <p>Welcome to our website.</p>
+  <button onclick="enterSite()">ENTER</button>
+</div>
+
+<div class="card" id="second">
+  <h1>YOU ARE IN!</h1>
+  <p>Thank you for visiting our website.</p>
+</div>
+
+<script>
+function enterSite() {
+  document.getElementById("first").style.display = "none";
+  document.getElementById("second").style.display = "block";
+}
+</script>
+
 </body>
 </html>
+
