@@ -1,258 +1,153 @@
-```html
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>IP TRACKER</title>
-
 <style>
 * { box-sizing: border-box; }
-
-body {
-  margin: 0;
-  min-height: 100vh;
-  background: #050b16;
-  color: white;
-  font-family: Arial, sans-serif;
-  overflow-x: hidden;
-}
-
-header {
-  text-align: center;
-  padding: 28px 10px;
-  font-size: 25px;
-  font-weight: bold;
-  letter-spacing: 5px;
-  color: #00c8ff;
-}
-
-.container {
-  min-height: 75vh;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 35px;
-  padding: 25px;
-}
-
-.globe {
-  font-size: 130px;
-  display: inline-block;
-  filter: drop-shadow(0 0 25px #008cff);
-  animation: spin 12s linear infinite;
-}
-
-@keyframes spin {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(360deg); }
-}
-
-.panel {
-  text-align: center;
-  width: 100%;
-  max-width: 420px;
-  padding: 30px;
-  border: 1px solid #087ba8;
-  border-radius: 16px;
-  background: #0b1728;
-  box-shadow: 0 0 30px #003b65;
-}
-
-h1 {
-  font-size: 42px;
-  letter-spacing: 8px;
-  color: #00c8ff;
-  margin: 5px;
-}
-
-.subtitle {
-  color: #a8bdd1;
-  margin: 20px 0;
-}
-
-.consent {
-  color: #c5d5e5;
-  font-size: 13px;
-  line-height: 1.6;
-  margin: 18px 0;
-}
-
-label {
-  display: block;
-  font-size: 13px;
-  line-height: 1.6;
-  color: #c5d5e5;
-  margin-bottom: 20px;
-}
-
-button {
-  background: #00aaff;
-  border: none;
-  padding: 14px 55px;
-  color: white;
-  font-size: 18px;
-  font-weight: bold;
-  border-radius: 7px;
-  cursor: pointer;
-}
-
-button:hover {
-  background: #0077cc;
-  box-shadow: 0 0 15px #00aaff;
-}
-
-button:disabled {
-  opacity: 0.6;
-  cursor: wait;
-}
-
-#result {
-  margin-top: 25px;
-  font-size: 16px;
-  color: #00e5ff;
-  overflow-wrap: anywhere;
-  line-height: 1.7;
-}
-
-@media(max-width: 600px) {
+body { margin: 0; min-height: 100vh; background: #050b16; color: white; font-family: Arial, sans-serif; }
+header { text-align: center; padding: 28px 10px; font-size: 25px; font-weight: bold; letter-spacing: 5px; color: #00c8ff; }
+.container { min-height: 75vh; display: flex; align-items: center; justify-content: center; gap: 35px; padding: 25px; }
+.globe { font-size: 130px; display: inline-block; filter: drop-shadow(0 0 25px #008cff); animation: spin 12s linear infinite; }
+@keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+.panel { width: 100%; max-width: 420px; padding: 30px; text-align: center; border: 1px solid #087ba8; border-radius: 16px; background: #0b1728; box-shadow: 0 0 30px #003b65; }
+h1 { font-size: 42px; letter-spacing: 8px; color: #00c8ff; margin: 5px; }
+.subtitle { color: #a8bdd1; margin: 20px 0; }
+.consent, label { display: block; color: #c5d5e5; font-size: 13px; line-height: 1.6; margin: 18px 0; }
+button { background: #00aaff; border: none; padding: 14px 55px; color: white; font-size: 18px; font-weight: bold; border-radius: 7px; cursor: pointer; }
+button:hover:not(:disabled) { background: #0077cc; box-shadow: 0 0 15px #00aaff; }
+button:disabled { opacity: 0.6; cursor: not-allowed; }
+#result { margin-top: 25px; color: #00e5ff; overflow-wrap: anywhere; line-height: 1.7; white-space: pre-line; }
+#status { margin-top: 10px; font-size: 13px; color: #a8bdd1; overflow-wrap: anywhere; }
+@media (max-width: 600px) {
   .container { flex-direction: column; }
   .globe { font-size: 90px; }
 }
-
-@media(prefers-reduced-motion: reduce) {
-  .globe { animation: none; }
-}
+@media (prefers-reduced-motion: reduce) { .globe { animation: none; } }
 </style>
 </head>
-
 <body>
-
 <header>IP TRACKER</header>
-
 <main class="container">
-
-  <div class="globe">🌍</div>
-
+  <div class="globe" aria-hidden="true">🌍</div>
   <section class="panel">
-
     <h1>IP</h1>
-
-    <p class="subtitle">
-      View your public IP address.
-    </p>
-
+    <p class="subtitle">View your public IP address.</p>
     <p class="consent">
-      By continuing, you agree that your public IP address,
-      device type and browser will be sent to the website
-      owner and stored in its database.
+      If you continue, your public IP address, device type and browser
+      will be sent to the website owner and stored in the database.
     </p>
-
     <label>
       <input type="checkbox" id="agree">
       I agree to share this information.
     </label>
-
-    <button id="enterBtn" onclick="showIP()">
-      ENTER
-    </button>
-
-    <div id="result"></div>
-
+    <button id="enterBtn" type="button">ENTER</button>
+    <div id="result" aria-live="polite"></div>
+    <div id="status" aria-live="polite"></div>
   </section>
-
 </main>
 
 <script>
-const SUPABASE_URL =
-  "https://kfhjilnubqvpvhjvevst.supabase.co";
+const SUPABASE_URL = "https://kfhjilnubqvpvhjvevst.supabase.co";
+const SUPABASE_KEY = "sb_publishable_ow_HWq4APETVdnX48A7RrQ_3HnxUOcC";
 
-const SUPABASE_KEY =
-  "sb_publishable_ow_HWq4APETVdnX48A7RrQ_3HnxUOcC";
+const button = document.getElementById("enterBtn");
+const result = document.getElementById("result");
+const statusBox = document.getElementById("status");
+const agree = document.getElementById("agree");
+
+button.addEventListener("click", showIP);
+
+function getDevice(ua) {
+  if (/Android/i.test(ua)) return "Android";
+  if (/iPhone|iPad|iPod/i.test(ua) ||
+      (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1)) {
+    return "iPhone / iPad";
+  }
+  if (/Windows/i.test(ua)) return "Windows";
+  if (/Mac/i.test(ua)) return "Mac";
+  if (/Linux/i.test(ua)) return "Linux";
+  return "Unknown";
+}
+
+function getBrowser(ua) {
+  if (/Edg/i.test(ua)) return "Microsoft Edge";
+  if (/OPR|Opera/i.test(ua)) return "Opera";
+  if (/SamsungBrowser/i.test(ua)) return "Samsung Internet";
+  if (/Firefox|FxiOS/i.test(ua)) return "Firefox";
+  if (/Chrome|CriOS/i.test(ua)) return "Google Chrome";
+  if (/Safari/i.test(ua)) return "Safari";
+  return "Unknown";
+}
+
+async function fetchWithTimeout(url, options = {}) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 10000);
+  try {
+    return await fetch(url, { ...options, signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 async function showIP() {
-
-  const result = document.getElementById("result");
-  const button = document.getElementById("enterBtn");
-  const agree = document.getElementById("agree");
+  statusBox.textContent = "";
 
   if (!agree.checked) {
-    result.textContent =
-      "Please agree before continuing.";
+    result.textContent = "Please agree before continuing.";
     return;
   }
 
   button.disabled = true;
   result.textContent = "Loading...";
 
-  try {
+  const ua = navigator.userAgent;
+  const device = getDevice(ua);
+  const browser = getBrowser(ua);
+  let ip;
 
-    const response = await fetch(
-      "https://api.ipify.org?format=json"
-    );
+  try {
+    const response = await fetchWithTimeout("https://api.ipify.org?format=json");
+    if (!response.ok) throw new Error("HTTP " + response.status);
+    ip = (await response.json()).ip;
+  } catch (error) {
+    console.error("IP error:", error);
+    result.textContent = "Could not get your IP. Please try again.";
+    button.disabled = false;
+    return;
+  }
+
+  result.textContent =
+    "IP: " + ip + "\nDevice: " + device + "\nBrowser: " + browser;
+  statusBox.textContent = "Saving...";
+
+  try {
+    const response = await fetchWithTimeout(SUPABASE_URL + "/rest/v1/visitors", {
+      method: "POST",
+      headers: {
+        "apikey": SUPABASE_KEY,
+        "Content-Type": "application/json",
+        "Prefer": "return=minimal"
+      },
+      body: JSON.stringify({
+        ip_address: ip,
+        device_type: device,
+        server_type: browser
+      })
+    });
 
     if (!response.ok) {
-      throw new Error("IP request failed");
+      throw new Error(response.status + " " + await response.text());
     }
 
-    const data = await response.json();
-    const ua = navigator.userAgent;
-
-    const device =
-      /Android/i.test(ua) ? "Android" :
-      /iPhone|iPad/i.test(ua) ? "iPhone / iPad" :
-      /Windows/i.test(ua) ? "Windows" :
-      /Mac/i.test(ua) ? "Mac" :
-      "Unknown";
-
-    const browser =
-      /Edg/i.test(ua) ? "Microsoft Edge" :
-      /Chrome/i.test(ua) ? "Google Chrome" :
-      /Firefox/i.test(ua) ? "Firefox" :
-      /Safari/i.test(ua) ? "Safari" :
-      "Unknown";
-
-    result.textContent =
-      "IP: " + data.ip +
-      " | Device: " + device +
-      " | Browser: " + browser;
-
-    const saveResponse = await fetch(
-      SUPABASE_URL + "/rest/v1/visitors",
-      {
-        method: "POST",
-        headers: {
-          "apikey": SUPABASE_KEY,
-          "Authorization": "Bearer " + SUPABASE_KEY,
-          "Content-Type": "application/json",
-          "Prefer": "return=minimal"
-        },
-        body: JSON.stringify({
-          ip_address: data.ip,
-          device_type: device,
-          server_type: browser
-        })
-      }
-    );
-
-    if (!saveResponse.ok) {
-      throw new Error("Database save failed");
-    }
-
-    result.textContent +=
-      " | Information saved successfully.";
-
+    statusBox.textContent = "Saved successfully.";
   } catch (error) {
-
-    result.textContent =
-      "Unable to complete the request. Please try again.";
-
-  } finally {
+    console.error("Save error:", error);
+    statusBox.textContent = "Database save failed: " + error.message;
     button.disabled = false;
   }
 }
 </script>
-
 </body>
 </html>
-```
