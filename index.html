@@ -5,32 +5,46 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Welcome</title>
+
 <style>
-* { box-sizing: border-box; }
+* {
+  box-sizing: border-box;
+}
+
 body {
   margin: 0;
   min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
   background: #080d18;
   color: white;
   font-family: Arial, sans-serif;
-  display: grid;
-  place-items: center;
 }
+
 .card {
-  width: min(90%, 420px);
+  width: 90%;
+  max-width: 420px;
   padding: 45px 25px;
   text-align: center;
   background: #111c30;
   border: 1px solid #263a58;
   border-radius: 22px;
-  box-shadow: 0 15px 50px #0008;
 }
-h1 { color: #55baff; }
-p { color: #b8c7da; line-height: 1.6; }
+
+h1 {
+  color: #55baff;
+}
+
+p {
+  color: #b8c7da;
+  line-height: 1.6;
+}
+
 button {
   margin-top: 20px;
   padding: 15px 45px;
-  border: 0;
+  border: none;
   border-radius: 10px;
   background: #1689e8;
   color: white;
@@ -38,10 +52,13 @@ button {
   font-weight: bold;
   cursor: pointer;
 }
-button:hover { background: #0870c5; }
-#second { display: none; }
+
+#second {
+  display: none;
+}
 </style>
 </head>
+
 <body>
 
 <div class="card" id="first">
